@@ -1,22 +1,51 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import RecordForm from './components/RecordForm.jsx'
 import restaurants from './data/restaurants.js'
-import RestaurantCard from './components/RestaurantCard'  
+import RestaurantCard from './components/RestaurantCard' 
+//로컬스토리지 저장 이름
+const STORAGE_KEY = 'daejeon-bite-restaurants'
+
 const regions = ['전체', '동구', '중구', '서구', '유성구', '대덕구']
 
 function App() {
   const [selectedRegion, setSelectedRegion] = useState('전체')
   const [keyword, setKeyword] = useState('')
+  //앱을 열 때 저장된 기록이 있으면 그걸 쓰고, 없으면 예시 데이터 사용
+  const [restaurantList, setRestaurantList] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? JSON.parse(saved) : restaurants
+  })
+  //열림상태 state - false(닫힘) true(열림)
+  const[isFormOpen , setIsFormOpen] = useState(false)
 
-  const filteredRestaurants = restaurants.filter((restaurant) => {
+  //맛집 목록이 바뀔 때마다 브라우저(localStorage)에 자동 저장
+  useEffect(() => {                         
+      //목록(배열)을 글자로 바꿔서 'daejeon-bite-restaurants'라는 이름으로 저장                    
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(restaurantList))
+  }, [restaurantList])  //restaurantList가 바뀔 때만 실행 (추가·삭제할 때)
+
+  const filteredRestaurants = restaurantList.filter((restaurant) => {
     const matchesRegion = selectedRegion === '전체' || restaurant.region === selectedRegion
     const matchesKeyword = restaurant.name.includes(keyword) || restaurant.menu.includes(keyword)
     return matchesRegion && matchesKeyword
   })
+  
 //필터 초기화
   const resetFilter = () => {
     setSelectedRegion('전체')
     setKeyword('')
   } 
+  
+  const addRestaurant = (newRestarant) => {
+    setRestaurantList([newRestarant, ...restaurantList])
+    setIsFormOpen(false)
+    resetFilter()
+  }
+  //기록 삭제하기
+  const deleteRestaurant = (id) => {
+  if (!window.confirm('이 기록을 삭제할까요?')) return
+  setRestaurantList(restaurantList.filter((restaurant) => restaurant.id !== id))
+  }
 
   return (
     <div className="min-h-screen bg-neutral-100">
@@ -70,7 +99,7 @@ function App() {
  
           {/* 맛집 목록 */}
            {/*기록이 하나도 없을 떄 */}
-           {restaurants.length === 0 &&(
+           {restaurantList.length === 0 &&(
             <div className="flex flex-col items-center py-20 text-center">
             <div className="flex size-16 items-center justify-center rounded-full bg-brand-light">
               <svg className="size-7 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -83,7 +112,7 @@ function App() {
             </div>
            )}
            {/*조건에 맞는 맛집이 없을 때 */}
-           {restaurants.length > 0 && filteredRestaurants.length === 0 &&(
+           {restaurantList.length > 0 && filteredRestaurants.length === 0 &&(
             <div className='flex flex-col items-center py-20 text-center'>
               <p className='font-bold text-neutral-900'>조건에 맞는 맛집이 없어요</p>
               <p className='mt-1 text-sm text-neutral-500'>검색어나 지역을 바꿔보세요.</p>
@@ -96,7 +125,7 @@ function App() {
             </div>
            )}
            {/*맛집 목록 있을 떄*/}
-          {restaurants.length > 0 && (
+          {restaurantList.length > 0 && (
               <ul className="mt-2 divide-y divide-neutral-100">
                 {filteredRestaurants.map((restaurant) => (
                   <RestaurantCard
@@ -108,6 +137,7 @@ function App() {
                     visitDate={restaurant.visitDate}
                     revisit={restaurant.revisit}
                     image={restaurant.image}
+                    onDelete={() => deleteRestaurant(restaurant.id)}
                   />
                 ))}
               </ul>
@@ -119,6 +149,7 @@ function App() {
           <div className="mx-auto flex max-w-120 justify-end px-5">
             <button
               aria-label="맛집 기록 추가"
+              onClick={ () => setIsFormOpen(true) }
               className="pointer-events-auto flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg"
             >
               <svg className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -129,6 +160,14 @@ function App() {
           </div>
         </div>
       </div>
+      {/* 기록 추가 화면 */}
+      {isFormOpen && (
+        <RecordForm
+          regions={regions.slice(1)}
+          onSubmit={addRestaurant}
+          onClose={() => isFormOpen(false)}
+        />
+      )}
     </div>
   )
 }

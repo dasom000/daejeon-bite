@@ -1,4 +1,4 @@
-function RestaurantCard({ name, address, menu, rating, visitDate, revisit, image }) {
+function RestaurantCard({ name, address, menu, rating, visitDate, revisit, image, onDelete }) {
     return(
         < li className="flac gap-4 py-4">
             {/* 사진 */}
@@ -18,6 +18,9 @@ function RestaurantCard({ name, address, menu, rating, visitDate, revisit, image
                             재방문
                         </span>
                     )}
+                    <button onClick={onDelete} className="ml-auto shrink-0 text-xs text-neutral-400">
+                        삭제
+                    </button>
                 </div>
                 <p className="mt-1 flex items-center gap-1 text-xs text-neutral-500">
                     <svg className="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="roung">
